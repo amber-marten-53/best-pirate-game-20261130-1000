@@ -19,7 +19,7 @@ export function aimCannon(state, target) {
 
 export function fireBroadside(state, target = state.aim) {
   const ship = state.ship;
-  if (!target || state.panel || state.defeat || ship.reload > 0) return false;
+  if (!target || state.paused || state.panel || state.defeat || state.victory || ship.reload > 0) return false;
   const aim = aimCannon(state, target);
   if (!aim.ready) {
     state.notice = 'TURN YOUR SIDE TO THE TARGET. RANGE: 620 YARDS.';

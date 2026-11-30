@@ -61,7 +61,10 @@ export function collectSeaLoot(state) {
     if (!cache.found && distance(state.ship, cache) < 80) {
       cache.found = true;
       state.ship.gold += cache.coins;
-      if (cache.relic) state.ship.cargo.relic++;
+      if (cache.relic) {
+        state.ship.cargo.relic++;
+        state.panel = 'treasure';
+      }
       state.notice = `SALVAGED +${cache.coins} GOLD${cache.relic ? ' AND A GLASS RELIC!' : '!'}`;
       state.log.unshift(state.notice);
       state.treasureCount++;

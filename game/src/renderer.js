@@ -25,6 +25,15 @@ function bar(p, x, y, w, value, ink = C.green) {
   p.rect(x, y, w, 5, '#203a48');
   p.rect(x, y, Math.max(0, Math.min(w, w * value)), 5, ink);
 }
+function crewTotal(ship) { return ship.crew.helm + ship.crew.guns + ship.crew.rigging; }
+function voyageClock(seconds) {
+  const whole = Math.max(0, Math.floor(seconds));
+  return `${String(Math.floor(whole / 60)).padStart(2, '0')}:${String(whole % 60).padStart(2, '0')}`;
+}
+function portTitle(state, port = state.port) {
+  const island = state.world.islands.find(candidate => candidate.port === port);
+  return island?.name ?? 'OPEN SEA';
+}
 function button(p, text, x, y, w, h, active = false) {
   box(p, x, y, w, h, active ? C.gold : '#132e40', active ? C.gold : C.line);
   p.center(text, x + w / 2, y + Math.floor((h - 7) / 2), 1, active ? C.dark : C.cream);
@@ -205,17 +214,18 @@ function drawChartScene(p,state) {
 }
 
 function drawHarborScene(p,state) {
+  const port = state.port ?? 'lantern';
+  const marketLine = port === 'lantern' ? 'SPICE OUT. SILK HOME. GOLD BETWEEN.' : port === 'cinder' ? 'SPICE HOME. SILK OUT. GOLD BETWEEN.' : 'RELICS TO THE VAULT. TRADE FOR THE NEXT RUN.';
   drawHarborTown(p,263,118,.88);
   drawShipSilhouette(p,101,168,.60,'finch',-.1);
   p.line(145,169,272,163,'#a3a785',1);
-  p.text('LANTERN QUAY',15,15,2,C.cream);
-  p.text('SPICE OUT. SILK HOME. GOLD BETWEEN.',16,36,1,C.gold);
+  p.text(portTitle(state, port),15,15,2,C.cream);
+  p.text(marketLine,16,36,1,C.gold);
   box(p,12,192,390,64,C.deep,'#8c8a64');
   p.text('MARKET',22,201,1,C.gold);
   p.text('HOLD',173,201,1,C.muted);
   p.text('BUY',248,201,1,C.green);
   p.text('SELL',325,201,1,C.orange);
-  const port = state.port ?? 'lantern';
   for (const [index,key] of ['spice','silk','powder'].entries()) {
     const y = 214+index*13, good = GOODS[key];
     p.text(good.label,22,y,1,C.cream);
@@ -242,8 +252,10 @@ function drawTreasureScene(p,state) {
     p.line(x,y-4,x,y+4,C.gold);
   }
   box(p,24,211,366,42,C.deep,C.gold);
-  p.text('+300 GOLD',37,220,2,C.gold);
-  p.text('RELIC SECURED',231,220,1,C.foam);
+  const rewardGold = state.reward?.gold ?? 0;
+  const relicStatus = state.ship.cargo.relic > 0 ? 'RELIC SECURED' : 'HOLD EMPTY';
+  p.text(`+${rewardGold} GOLD`,37,220,2,C.gold);
+  p.text(relicStatus,231,220,1,C.foam);
   p.text('DELIVER TO THE GLASS VAULT: +600G',37,239,1,C.cream);
 }
 
@@ -251,7 +263,7 @@ function drawCrewScene(p,state) {
   drawFleet(p,state);
   box(p,18,16,378,118,C.deep,C.gold);
   p.text('ALL HANDS ON DECK',31,29,2,C.cream);
-  p.text('14 SOULS. EVERY STATION MATTERS.',31,52,1,C.gold);
+  p.text(`${crewTotal(state.ship)} SOULS. EVERY STATION MATTERS.`,31,52,1,C.gold);
   const rows = [['HELM','TURN FASTER',state.ship.crew.helm],['GUNS','RELOAD FASTER',state.ship.crew.guns],['RIGGING','CATCH MORE WIND',state.ship.crew.rigging]];
   rows.forEach(([name,detail,count],i) => {
     const y = 73+i*18;
@@ -291,11 +303,13 @@ function drawSailingScene(p,state) {
   drawWindRose(p,state);
   box(p,10,14,164,29,C.deep,'#49737a');
   p.text('THE AMBER SEA',18,20,1,C.gold);
-  p.text('CHARTED WATERS / 02:04',18,32,1,C.foam);
+  p.text(`CHARTED WATERS / ${voyageClock(state.time)}`,18,32,1,C.foam);
   if (state.chapter === 'broadside') {
+    const shots = state.shells.filter(shell => shell.friendly && !shell.hit).length;
+    const range = Math.round(state.aim?.range ?? 0);
     box(p,13,237,295,20,C.dark,'#c28859');
     p.text('BROADSIDE AWAY',22,244,1,C.gold);
-    p.text('3 SHOTS / 436 YDS',172,244,1,C.cream);
+    p.text(`${shots} SHOTS / ${range} YDS`,172,244,1,C.cream);
   } else {
     box(p,13,237,295,20,C.dark,'#49737a');
     p.text('FOLLOW THE WIND. FIND YOUR FORTUNE.',22,244,1,C.cream);
@@ -340,7 +354,7 @@ function drawCommandDeck(p,state) {
   box(p,438,79,188,266,C.panel,C.line);
   p.text('THE FINCH',448,89,2,C.cream);
   p.text(`${Math.floor(state.ship.gold)}G`,448,113,2,C.gold);
-  p.text('14 HANDS',557,117,1,C.foam);
+  p.text(`${crewTotal(state.ship)} HANDS`,557,117,1,C.foam);
   p.text(`HULL ${Math.ceil(state.ship.hull)}%`,448,137,1,C.muted);
   bar(p,510,138,106,state.ship.hull/100,state.ship.hull<35 ? C.red : C.green);
   drawHorizonWatch(p,state);
