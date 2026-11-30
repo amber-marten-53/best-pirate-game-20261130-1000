@@ -44,7 +44,6 @@ function compass(p, x, y, r = 16, subdued = false) {
   p.poly([[x,y-r-5],[x+4,y],[x,y+r+5],[x-4,y]], ink);
   p.poly([[x-r-5,y],[x,y-3],[x+r+5,y],[x,y+3]], ink);
   p.circle(x,y,3,C.sea);
-  if (!subdued) p.center('N',x,y-r-15,1,C.cream);
 }
 
 export function mapView(state) {
